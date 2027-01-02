@@ -48,7 +48,7 @@ enum AskChecks {
             ignoredWindows: []
         )
         let m = Ask.manifold(question: "Where is: the deploy", snapshot: snap,
-                             text: { $0 == 9 ? "a  b\nc" : nil }, budget: 30, perWindow: 100)
+                             text: { $0.windowId == 9 && $0.pid == 1 ? "a  b\nc" : nil }, budget: 30, perWindow: 100)
         precondition(m.windowIds == [7, 9, 11] && m.tags == ["3", "o5"])
         precondition(m.currentWorkspace == "3")
         precondition(m.workspaces.map(\.tag) == ["3", "o5"], "\(m.workspaces.map(\.tag))")
@@ -104,7 +104,7 @@ enum AskChecks {
                       Ask.ManifoldClosedWindow(id: 8, app: "Chrome", title: "stale", workspace: nil, closedAt: "x", earlier: [])]
         let m = Ask.manifold(question: "where is the @invoice", snapshot: snap, text: { _ in nil },
                              history: .init(windows: [
-                                7: .init(earlier: ["13:02 cargo build", "13:05 title: deploy"],
+                                WindowTarget(observed: (7, 1))!: .init(earlier: ["13:02 cargo build", "13:05 title: deploy"],
                                          lastActive: "13:06", activeMinutes: 12)
                              ], closed: closed))
         let ghostty = m.workspaces[0].windows[0]

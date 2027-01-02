@@ -53,7 +53,7 @@ enum WhatsUpChecks {
         let suite = "mcmonad-checks-\(UUID())"
         let preferences = UserDefaults(suiteName: suite)!
         defer { preferences.removePersistentDomain(forName: suite) }
-        let cache = WhatsUpCache(text: { _ in nil }, textHash: { hashes[$0] }, quiet: { false },
+        let cache = WhatsUpCache(text: { _ in nil }, textHash: { hashes[$0.windowId] }, quiet: { false },
                                  preferences: preferences, runner: RecordingRunner())
         cache.setEnabled(true)
         cache.noteSnapshot(snap([("3", [w(7, "Ghostty", "deploy")])], [("o5", [w(9, "Chrome", "cats")]), ("z", [])]))

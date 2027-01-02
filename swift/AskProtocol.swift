@@ -285,7 +285,7 @@ package enum Ask {
     package static func manifold(
         question: String,
         snapshot: OverlaySnapshot,
-        text: (UInt32) -> String?,
+        text: (WindowTarget) -> String?,
         history: HistoryEvidence? = nil,
         only: Set<String>? = nil,
         budget: Int = 80_000,
@@ -297,13 +297,13 @@ package enum Ask {
         let cap = count == 0 ? perWindow : min(perWindow, budget / count)
         let workspaces = pending.map { tag, onScreen, entries in
             ManifoldWorkspace(tag: tag, onScreen: onScreen, windows: entries.map { w in
-                let past = history?.windows[w.windowId]
+                let past = w.target.flatMap { history?.windows[$0] }
                 return ManifoldWindow(
                     id: w.windowId,
                     app: w.appName ?? "?",
                     title: w.title ?? "",
                     focused: w.isFocused,
-                    text: text(w.windowId).map { TextSearch.excerpt($0, limit: cap, terms: terms) },
+                    text: w.target.flatMap(text).map { TextSearch.excerpt($0, limit: cap, terms: terms) },
                     earlier: past.flatMap { $0.earlier.isEmpty ? nil : $0.earlier },
                     lastActive: past?.lastActive,
                     activeMinutes: past.flatMap { $0.activeMinutes > 0 ? $0.activeMinutes : nil }

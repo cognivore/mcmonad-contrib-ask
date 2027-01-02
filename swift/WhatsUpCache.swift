@@ -125,8 +125,8 @@ package final class WhatsUpCache {
     /// Workspaces with windows, on-screen first — the manifold's order.
     var order: [String] { session?.order ?? [] }
     private var snapshot: OverlaySnapshot?
-    private let text: (UInt32) -> String?
-    private let textHash: (UInt32) -> Int?
+    private let text: (WindowTarget) -> String?
+    private let textHash: (WindowTarget) -> Int?
     /// True while the user is away from the keyboard: the only time a
     /// background call is worth its tokens, since the recap is read on return.
     private let quiet: () -> Bool
@@ -139,15 +139,15 @@ package final class WhatsUpCache {
     var isRefreshing: Bool { session?.call != nil }
 
     package convenience init(
-        text: @escaping (UInt32) -> String?,
-        textHash: @escaping (UInt32) -> Int?,
+        text: @escaping (WindowTarget) -> String?,
+        textHash: @escaping (WindowTarget) -> Int?,
         quiet: @escaping () -> Bool,
         ledger: AskLedger
     ) {
         self.init(text: text, textHash: textHash, quiet: quiet, runner: AskRunner(ledger: ledger))
     }
 
-    init(text: @escaping (UInt32) -> String?, textHash: @escaping (UInt32) -> Int?, quiet: @escaping () -> Bool,
+    init(text: @escaping (WindowTarget) -> String?, textHash: @escaping (WindowTarget) -> Int?, quiet: @escaping () -> Bool,
          preferences: UserDefaults = .standard, runner: any AskRunning,
          now: @escaping @Sendable () -> MonitoringBurst.Instant = { .now },
          sleepUntil: @escaping @MainActor (MonitoringBurst.Instant) async throws -> Void = {
@@ -247,8 +247,8 @@ package final class WhatsUpCache {
         let present = snap.occupied
         var next: [String: Entry] = [:]
         for (tag, _, windows) in present {
-            let fp = Self.fingerprint(windows) { id in
-                observation == reading && burst.permitsSend ? textHash(id) : nil
+            let fp = Self.fingerprint(windows) { target in
+                observation == reading && burst.permitsSend ? textHash(target) : nil
             }
             guard observation == reading else { return }
             var entry = entries[tag] ?? Entry(fingerprint: fp)
@@ -262,7 +262,7 @@ package final class WhatsUpCache {
         schedule()
     }
 
-    static func fingerprint(_ windows: [OverlayWindowEntry], textHash: (UInt32) -> Int?) -> Fingerprint {
+    static func fingerprint(_ windows: [OverlayWindowEntry], textHash: (WindowTarget) -> Int?) -> Fingerprint {
         var s = Hasher(), t = Hasher()
         for w in windows.sorted(by: { ($0.windowId, $0.pid) < ($1.windowId, $1.pid) }) {
             s.combine(w.windowId)
@@ -270,7 +270,7 @@ package final class WhatsUpCache {
             s.combine(w.appName)
             t.combine(w.windowId)
             t.combine(w.title)
-            t.combine(textHash(w.windowId))
+            t.combine(w.target.flatMap(textHash))
         }
         return Fingerprint(structure: s.finalize(), text: t.finalize())
     }
